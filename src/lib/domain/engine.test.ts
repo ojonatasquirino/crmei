@@ -1,79 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { balances, freeToUse, monthSummary, project, recurrenceOccurrences, totals } from "./engine";
+import { cash, fixedForMonth, monthSummary, nextDue, occurrences, outByCategory } from "./engine";
 import { parseBRL } from "./money";
-import type { Account, Recurrence, Transaction } from "./types";
+import type { FixedCost, Transaction } from "./types";
 
-const acc: Account[] = [
-  { id: "banco", name: "Banco", kind: "operacional", initialCents: 100_000 },
-  { id: "res", name: "Guardado", kind: "reserva", initialCents: 0 },
-];
-const tx = (p: Partial<Transaction>): Transaction => ({ id: Math.random().toString(), type: "saida", status: "realizado", amountCents: 0, paidCents: 0, date: "2026-11-10", accountId: "banco", category: "x", description: "x", ...p });
+const tx = (p: Partial<Transaction>): Transaction => ({ id: Math.random().toString(), type: "saida", amountCents: 0, description: "x", category: "Outros", date: "2026-12-10", payment: "Pix", ...p });
+const fx = (p: Partial<FixedCost>): FixedCost => ({ id: "f", name: "x", amountCents: 1000, frequency: "mensal", day: 10, startDate: "2026-01-01", remind: true, active: true, ...p });
 
-describe("dinheiro", () => {
-  it("parse em centavos inteiros", () => {
-    expect(parseBRL("1.234,56")).toBe(123456);
-    expect(parseBRL("0,1")).toBe(10);
-    expect(parseBRL("abc")).toBeNull();
+describe("caixa", () => {
+  it("parse em centavos", () => { expect(parseBRL("1.234,56")).toBe(123456); expect(parseBRL("x")).toBeNull(); });
+  it("soma inicial, entradas e saídas até hoje; ignora futuro e excluído", () => {
+    const txs = [tx({ type: "entrada", amountCents: 5000 }), tx({ amountCents: 2000 }), tx({ amountCents: 900, date: "2026-12-20" }), tx({ amountCents: 700, deleted: true })];
+    expect(cash(10000, txs, "2026-12-11")).toBe(13000);
+  });
+  it("resume o mês e agrupa saídas", () => {
+    const txs = [tx({ type: "entrada", amountCents: 5000 }), tx({ amountCents: 2000, category: "Mercadoria" }), tx({ amountCents: 500, category: "Custo fixo" }), tx({ amountCents: 300, category: "Mercadoria" })];
+    expect(monthSummary(txs, "2026-12")).toMatchObject({ entrou: 5000, saiu: 2800, sobrou: 2200 });
+    expect(outByCategory(txs, "2026-12")[0]).toEqual({ category: "Mercadoria", cents: 2300 });
   });
 });
 
-describe("saldo", () => {
-  it("previsto não entra no saldo", () => {
-    const t = totals(acc, [tx({ type: "entrada", status: "previsto", amountCents: 50_000 })]);
-    expect(t.operacional).toBe(100_000);
+describe("contas fixas", () => {
+  it("mensal ajusta dia 31 em mês curto", () => {
+    expect(occurrences(fx({ day: 31 }), "2027-02-01", "2027-03-31")).toEqual(["2027-02-28", "2027-03-31"]);
   });
-  it("pagamento parcial conta só a parte paga", () => {
-    const t = totals(acc, [tx({ type: "entrada", status: "previsto", amountCents: 100_000, paidCents: 60_000 })]);
-    expect(t.operacional).toBe(160_000);
+  it("semanal cai sempre no mesmo dia da semana", () => {
+    expect(occurrences(fx({ frequency: "semanal", weekday: 5 }), "2026-12-01", "2026-12-31")).toEqual(["2026-12-04", "2026-12-11", "2026-12-18", "2026-12-25"]);
   });
-  it("transferência move entre contas e não é receita nem despesa", () => {
-    const txs = [tx({ type: "transferencia", amountCents: 30_000, toAccountId: "res" })];
-    const b = balances(acc, txs);
-    expect(b.get("banco")).toBe(70_000);
-    expect(b.get("res")).toBe(30_000);
-    expect(monthSummary(txs, "2026-11")).toEqual({ entrou: 0, saiu: 0, resultado: 0, retirada: 0 });
+  it("anual só no mês escolhido", () => {
+    expect(occurrences(fx({ frequency: "anual", day: 15, month: 3 }), "2026-01-01", "2027-12-31")).toEqual(["2026-03-15", "2027-03-15"]);
   });
-  it("cancelado e excluído não contam", () => {
-    const t = totals(acc, [tx({ amountCents: 10_000, status: "cancelado" }), tx({ amountCents: 10_000, deleted: true })]);
-    expect(t.operacional).toBe(100_000);
+  it("personalizado a cada 45 dias", () => {
+    expect(occurrences(fx({ frequency: "personalizado", every: 45, unit: "dias", startDate: "2026-11-07" }), "2026-12-01", "2027-02-28")).toEqual(["2026-12-22", "2027-02-05"]);
   });
-});
-
-describe("fixas", () => {
-  const rec: Recurrence = { id: "aluguel", type: "saida", amountCents: 180_000, dayOfMonth: 31, startMonth: "2026-11", accountId: "banco", category: "Aluguel", description: "Aluguel", active: true };
-  it("gera um por mês e ajusta dia 31 em mês curto", () => {
-    const occ = recurrenceOccurrences([rec], [], "2026-11-01", "2027-02-28");
-    expect(occ.map((o) => o.date)).toEqual(["2026-11-30", "2026-12-31", "2027-01-31", "2027-02-28"]);
+  it("personalizado em meses escolhidos", () => {
+    expect(occurrences(fx({ frequency: "personalizado", unit: "meses", day: 10, months: [3, 6, 9, 12] }), "2026-01-01", "2026-12-31")).toEqual(["2026-03-10", "2026-06-10", "2026-09-10", "2026-12-10"]);
   });
-  it("não duplica quando a ocorrência já virou lançamento", () => {
-    const occ = recurrenceOccurrences([rec], [tx({ occurrenceKey: "aluguel:2026-11" })], "2026-11-01", "2026-12-31");
-    expect(occ).toHaveLength(1);
+  it("personalizado a cada 2 meses sem meses marcados", () => {
+    expect(occurrences(fx({ frequency: "personalizado", unit: "meses", every: 2, day: 5, startDate: "2026-01-05" }), "2026-01-01", "2026-06-30")).toEqual(["2026-01-05", "2026-03-05", "2026-05-05"]);
   });
-});
-
-describe("projeção", () => {
-  it("encontra o menor saldo e trata atrasado como hoje", () => {
-    const txs = [
-      tx({ status: "previsto", amountCents: 20_000, date: "2026-11-01" }), // atrasado
-      tx({ status: "previsto", amountCents: 90_000, date: "2026-11-20" }),
-      tx({ type: "entrada", status: "previsto", amountCents: 50_000, date: "2026-11-25" }),
-    ];
-    const { points, min } = project(acc, txs, [], "2026-11-13", 30);
-    expect(points[0].balance).toBe(80_000);
-    expect(min).toMatchObject({ date: "2026-11-20", balance: -10_000 });
-    expect(points.at(-1)!.balance).toBe(40_000);
-    expect(freeToUse(min.balance, 10_000)).toBe(0);
-  });
-  it("transferência futura para a reserva reduz o operacional", () => {
-    const { points } = project(acc, [tx({ type: "transferencia", status: "previsto", amountCents: 10_000, toAccountId: "res", date: "2026-11-14" })], [], "2026-11-13", 2);
-    expect(points[1].balance).toBe(90_000);
-  });
-});
-
-import { pastBalances } from "./engine";
-describe("histórico", () => {
-  it("reconstrói o saldo dos dias anteriores", () => {
-    const p = pastBalances(acc, [tx({ type: "entrada", amountCents: 5_000, date: "2026-11-12", paidAt: "2026-11-12" })], "2026-11-13", 2);
-    expect(p.map((x) => x.balance)).toEqual([100_000, 105_000, 105_000]);
+  it("próximo vencimento e total do mês", () => {
+    expect(nextDue(fx({ day: 9 }), "2026-12-11")).toBe("2027-01-09");
+    expect(fixedForMonth([fx({ frequency: "semanal", weekday: 5 }), fx({ id: "g" })], "2026-12")).toHaveLength(5);
   });
 });

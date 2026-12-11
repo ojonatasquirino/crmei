@@ -61,6 +61,16 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // Anexos (nota fiscal, comprovante) guardados como data URL de até ~600 KB.
+      match /attachments/{id} {
+        allow read: if isMember(cid);
+        allow create: if isMemberAfter(cid)
+          && request.resource.data.dataUrl is string
+          && request.resource.data.dataUrl.size() < 900000
+          && str(request.resource.data.name, 200);
+        allow update, delete: if false;
+      }
+
       match /recurrences/{id} {
         allow read: if isMember(cid);
         allow create, update: if isMemberAfter(cid)

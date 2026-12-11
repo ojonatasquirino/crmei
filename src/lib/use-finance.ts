@@ -1,24 +1,23 @@
 "use client";
 import { useMemo } from "react";
 import { useData } from "./data";
-import { freeToUse, pastBalances, monthSummary, project, recurrenceOccurrences, totals } from "./domain/engine";
-import { addDays, addMonths, monthOf, todayISO } from "./domain/dates";
+import { cash, fixedForMonth, monthSummary, outByCategory } from "./domain/engine";
+import { addMonths, monthOf, todayISO } from "./domain/dates";
 
-/** Todos os números do app saem daqui, calculados a partir do ledger. */
-export function useFinance(horizon = 90) {
-  const { company, accounts, txs, recs, ready } = useData();
+export function useFinance(month?: string) {
+  const { company, txs, fixed, ready } = useData();
   return useMemo(() => {
     const today = todayISO();
-    const month = monthOf(today);
-    const t = totals(accounts, txs);
-    const proj = project(accounts, txs, recs, today, horizon);
-    const proj90 = horizon === 90 ? proj : project(accounts, txs, recs, today, 90);
-    const margin = company?.marginCents ?? 0;
-    const summary = monthSummary(txs, month);
-    const prev = monthSummary(txs, addMonths(month, -1));
-    const history = Array.from({ length: 6 }, (_, i) => { const ym = addMonths(month, i - 5); return { ym, ...monthSummary(txs, ym) }; });
-    const virtual = recurrenceOccurrences(recs, txs, `${month}-01`, addDays(today, 90));
-    const past = pastBalances(accounts, txs, today, 30);
-    return { past, ready, company, today, month, totals: t, proj, margin, free: freeToUse(proj90.min.balance, margin), min90: proj90.min, summary, prev, history, virtual };
-  }, [company, accounts, txs, recs, ready, horizon]);
+    const ym = month ?? monthOf(today);
+    const paid = new Set(txs.map((t) => t.occurrenceKey).filter(Boolean));
+    return {
+      ready, company, today, ym,
+      cash: cash(company?.initialCents ?? 0, txs, today),
+      summary: monthSummary(txs, ym),
+      prev: monthSummary(txs, addMonths(ym, -1)),
+      byCat: outByCategory(txs, ym),
+      history: Array.from({ length: 6 }, (_, i) => { const m = addMonths(ym, i - 5); return { ym: m, ...monthSummary(txs, m) }; }),
+      fixedMonth: fixedForMonth(fixed, ym).map((o) => ({ ...o, paid: paid.has(o.key) })),
+    };
+  }, [company, txs, fixed, ready, month]);
 }

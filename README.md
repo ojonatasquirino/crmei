@@ -27,18 +27,15 @@ npx firebase-tools deploy --only firestore:rules
 1. Importe o repositório na Vercel. O `.env` já vai junto, então não precisa cadastrar variáveis.
 2. Depois do primeiro deploy, adicione o domínio (ex.: `crmei.vercel.app`) em Firebase › Authentication › Configurações › Domínios autorizados. Sem isso, o login não funciona em produção.
 
-## Regras financeiras (src/lib/domain)
+## Como o app funciona
 
-- Valores sempre em **centavos inteiros**. Datas financeiras sempre `YYYY-MM-DD`, sem fuso.
-- **Saldo nunca é armazenado.** É sempre `saldo inicial + tudo que já aconteceu`, recalculado a partir dos lançamentos.
-- **Previsto não é dinheiro.** Uma venda a receber entra na previsibilidade, nunca no saldo.
-- **Pagamento parcial:** só a parte paga entra no saldo. O restante continua previsto.
-- **Transferência** (inclusive para o Guardado) move dinheiro entre contas e nunca conta como entrada ou saída.
-- **Guardado** é uma conta do tipo reserva: aparece separado e fica fora do saldo disponível e do "livre para usar".
-- **Fixas mensais** são regras. As ocorrências de cada mês são calculadas, e viram lançamento real quando você marca "Feito". Dia 31 vira o último dia em meses curtos.
-- **Atrasado** não é um status salvo: é um previsto com vencimento passado. Na projeção, ele entra como se fosse hoje.
-- **Livre para usar** = menor saldo projetado nos próximos 90 dias − margem de segurança (nunca negativo).
-- **Excluir** é soft delete. Toda alteração grava `updatedBy` e `updatedAt`.
+- **Um caixa só.** Caixa = valor inicial + tudo que entrou − tudo que saiu até hoje. Nunca é armazenado, sempre recalculado.
+- **Lançamento:** entrada ou saída, valor, descrição, tipo, data, forma de pagamento e anexo opcional (foto ou PDF da nota/comprovante).
+- **Tipos** mudam conforme o negócio: produto (Venda, Mercadoria, Custo fixo, Ferramenta, Outros) ou serviço (Serviço prestado, Material, Custo fixo, Ferramenta, Outros).
+- **Contas fixas:** semanal, mensal, anual ou personalizada (a cada N dias/semanas/meses, ou meses escolhidos). "Pagar" cria a saída ligada àquele vencimento.
+- **Ferramentas:** saídas do tipo Ferramenta, com nota anexada.
+- **Anexos** ficam no próprio Firestore (coleção `attachments`), até ~600 KB. Fotos são reduzidas automaticamente. Não precisa do plano pago do Firebase Storage.
+- Contas fixas usam a coleção `recurrences` para manter compatibilidade com os dados da versão anterior.
 
 ## Segurança
 

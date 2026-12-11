@@ -1,49 +1,48 @@
-/** Datas financeiras são sempre "YYYY-MM-DD" (sem hora, sem fuso). Valores sempre em centavos inteiros. */
+/** Datas sempre "YYYY-MM-DD". Valores sempre em centavos inteiros. */
 export type ISODate = string;
+export type BusinessType = "produto" | "servico";
+export type TxType = "entrada" | "saida";
 
-export type AccountKind = "operacional" | "reserva";
-export interface Account {
-  id: string;
-  name: string;
-  kind: AccountKind;
-  initialCents: number;
-  goalCents?: number | null;
-}
+export const CATEGORIAS: Record<BusinessType, { entrada: string[]; saida: string[] }> = {
+  produto: { entrada: ["Venda", "Outros"], saida: ["Mercadoria", "Custo fixo", "Ferramenta", "Outros"] },
+  servico: { entrada: ["Serviço prestado", "Outros"], saida: ["Material", "Custo fixo", "Ferramenta", "Outros"] },
+};
+export const PAGAMENTOS = ["Pix", "Dinheiro", "Cartão", "Boleto", "Transferência"];
 
-export type TxType = "entrada" | "saida" | "transferencia";
-export type TxStatus = "previsto" | "realizado" | "cancelado";
+export interface Attachment { id: string; name: string; type: string; size: number }
 
 export interface Transaction {
   id: string;
   type: TxType;
-  status: TxStatus;
   amountCents: number;
-  /** Quanto já foi pago/recebido. Igual a amountCents quando realizado. */
-  paidCents: number;
-  /** Vencimento (ou data em que aconteceu). */
-  date: ISODate;
-  /** Data da última baixa. */
-  paidAt?: ISODate | null;
-  accountId: string;
-  toAccountId?: string | null;
-  category: string;
   description: string;
-  /** "recId:YYYY-MM" quando nasceu de uma fixa mensal. */
+  category: string;
+  date: ISODate;
+  payment: string;
+  attachment?: Attachment | null;
+  /** "fixedId:YYYY-MM-DD" quando é o pagamento de uma conta fixa. */
   occurrenceKey?: string | null;
   deleted?: boolean;
 }
 
-export interface Recurrence {
+export type Frequency = "semanal" | "mensal" | "anual" | "personalizado";
+export interface FixedCost {
   id: string;
-  type: "entrada" | "saida";
+  name: string;
   amountCents: number;
-  dayOfMonth: number;
-  startMonth: string; // YYYY-MM
-  endMonth?: string | null;
-  accountId: string;
-  category: string;
-  description: string;
+  frequency: Frequency;
+  /** semanal: 0 (dom) a 6 (sáb) */
+  weekday?: number;
+  /** mensal, anual e personalizado (em meses) */
+  day?: number;
+  /** anual: 1 a 12 */
+  month?: number;
+  /** personalizado */
+  every?: number;
+  unit?: "dias" | "semanas" | "meses";
+  /** personalizado em meses: meses escolhidos (1-12). Vazio = conta a partir do início. */
+  months?: number[];
+  startDate: ISODate;
+  remind: boolean;
   active: boolean;
 }
-
-export const RETIRADA = "Retirada pessoal";

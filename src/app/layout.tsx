@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/inter";
+import { GeistSans } from "geist/font/sans";
 import { SessionProvider } from "@/lib/firebase/session";
 import "./globals.css";
 
@@ -10,7 +10,7 @@ const themeScript = `try{if(localStorage.getItem('theme')==='dark'||(!localStora
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
+    <html lang="pt-BR" suppressHydrationWarning className={GeistSans.variable}>
       <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
       <body className="min-h-dvh font-sans antialiased"><SessionProvider>{children}</SessionProvider></body>
     </html>

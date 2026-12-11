@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "firebase/auth";
-import { Home, List, LogOut, Moon, Plus, Settings, Sun, TrendingUp } from "lucide-react";
+import { CalendarClock, Home, List, LogOut, Moon, Plus, Settings, Sun, Wrench } from "lucide-react";
 import { auth } from "@/lib/firebase/client";
 import { useData } from "@/lib/data";
 import { Logo } from "./logo";
@@ -11,9 +11,10 @@ import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "/", label: "Início", icon: Home },
+  { href: "/", label: "Painel", icon: Home },
   { href: "/lancamentos", label: "Lançamentos", icon: List },
-  { href: "/previsibilidade", label: "Previsibilidade", icon: TrendingUp },
+  { href: "/contas-fixas", label: "Contas fixas", icon: CalendarClock },
+  { href: "/ferramentas", label: "Ferramentas", icon: Wrench },
   { href: "/ajustes", label: "Ajustes", icon: Settings },
 ];
 
@@ -31,7 +32,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <aside className="hidden flex-col gap-1 border-r border-border bg-surface px-4 py-6 md:flex">
         <div className="px-2 pb-6"><Logo /></div>
         {NAV.map(({ href, label, icon: I }) => (
-          <Link key={href} href={href} className={cn("flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-muted hover:bg-surface-2", path === href && "bg-surface-2 font-medium text-foreground")}><I className="size-[18px]" />{label}</Link>
+          <Link key={href} href={href} className={cn("flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-muted hover:bg-surface-2 hover:text-foreground", path === href && "bg-surface-2 font-medium text-foreground")}><I className="size-[18px]" />{label}</Link>
         ))}
         <div className="mt-auto border-t border-border px-2 pt-4 text-[13px]">
           <div className="font-medium">{company?.name}</div>
@@ -41,11 +42,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </aside>
-      <main className="mx-auto w-full max-w-[1240px] px-4 pb-28 pt-5 md:px-10 md:pb-12 md:pt-8">{children}</main>
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex h-20 items-center justify-around border-t border-border bg-surface pb-3 md:hidden">
+      <main className="mx-auto w-full max-w-[1240px] px-4 pb-28 pt-4 md:px-10 md:pb-12 md:pt-8">
+        <div className="mb-4 flex items-center justify-between md:hidden"><Logo /><div className="flex"><Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Alternar tema"><Sun className="dark:hidden" /><Moon className="hidden dark:block" /></Button><Button variant="ghost" size="icon" asChild><Link href="/ajustes" aria-label="Ajustes"><Settings /></Link></Button></div></div>
+        {children}
+      </main>
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex h-[72px] items-center justify-around border-t border-border bg-surface/95 pb-2 backdrop-blur md:hidden">
         {NAV.slice(0, 2).map(({ href, label, icon: I }) => <MobileLink key={href} href={href} label={label} active={path === href}><I className="size-5" /></MobileLink>)}
-        <button onClick={() => open()} aria-label="Lançar" className="-mt-7 grid size-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg cursor-pointer"><Plus className="size-6" /></button>
-        {NAV.slice(2).map(({ href, label, icon: I }) => <MobileLink key={href} href={href} label={label === "Previsibilidade" ? "Previsão" : label} active={path === href}><I className="size-5" /></MobileLink>)}
+        <button onClick={() => open()} aria-label="Lançar" className="-mt-6 grid size-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg cursor-pointer"><Plus className="size-6" /></button>
+        {NAV.slice(2, 4).map(({ href, label, icon: I }) => <MobileLink key={href} href={href} label={label === "Contas fixas" ? "Fixas" : label} active={path === href}><I className="size-5" /></MobileLink>)}
       </nav>
     </div>
   );

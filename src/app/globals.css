@@ -2,44 +2,48 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #F5F8F4;
+  --background: #FAFAFA;
   --surface: #FFFFFF;
-  --surface-2: #EEF6E8;
-  --border: #E2E9E1;
-  --border-strong: #D3DDD1;
-  --foreground: #17322A;
-  --muted: #5B6C63;
-  --primary: #1F5A3D;
-  --primary-foreground: #FFFFFF;
-  --accent: #DDF5CF;
-  --lime: #8FDE5D;
-  --line: #3E9E22;
-  --positive: #2A7F1C;
-  --negative: #C2601C;
-  --warn-bg: #FFF6EE;
-  --warn-border: #F1D3BA;
-  --warn-fg: #7A4A26;
-  --highlight: #EAF8E0;
+  --surface-2: #F4F4F5;
+  --border: #E4E4E7;
+  --border-strong: #D4D4D8;
+  --foreground: #09090B;
+  --muted: #71717A;
+  --primary: #14532D;
+  --primary-foreground: #FAFAFA;
+  --accent: #F0FDF4;
+  --ring: #BBF7D0;
+  --lime: #22C55E;
+  --line: #16A34A;
+  --positive: #15803D;
+  --negative: #C2410C;
+  --chart-out: #FDBA74;
+  --warn-bg: #FFF7ED;
+  --warn-border: #FED7AA;
+  --warn-fg: #9A3412;
+  --highlight: #F0FDF4;
 }
 .dark {
-  --background: #06140E;
-  --surface: #0B1F16;
-  --surface-2: #12301F;
-  --border: #173527;
-  --border-strong: #23452F;
-  --foreground: #E6F4EA;
-  --muted: #93AE9F;
-  --primary: #7ED957;
-  --primary-foreground: #0B2416;
-  --accent: #1C4A30;
-  --lime: #8FDE5D;
-  --line: #8FDE5D;
-  --positive: #8FDE5D;
+  --background: #070D0A;
+  --surface: #0C1511;
+  --surface-2: #131F19;
+  --border: #1E2B24;
+  --border-strong: #2A3B32;
+  --foreground: #FAFAFA;
+  --muted: #8FA399;
+  --primary: #86EFAC;
+  --primary-foreground: #052E16;
+  --accent: #0F2A1B;
+  --ring: #166534;
+  --lime: #4ADE80;
+  --line: #4ADE80;
+  --positive: #86EFAC;
   --negative: #FDBA74;
-  --warn-bg: #1A1410;
+  --chart-out: #FB923C;
+  --warn-bg: #2A1A0E;
   --warn-border: #5A3A1C;
-  --warn-fg: #E2CDB9;
-  --highlight: #10301D;
+  --warn-fg: #FED7AA;
+  --highlight: #0F2A1B;
 }
 
 @theme inline {
@@ -61,8 +65,10 @@
   --color-warn-border: var(--warn-border);
   --color-warn-fg: var(--warn-fg);
   --color-highlight: var(--highlight);
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-ring: var(--ring);
+  --color-chart-out: var(--chart-out);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
-body { background: var(--background); color: var(--foreground); font-feature-settings: "tnum"; }
+body { background: var(--background); color: var(--foreground); font-feature-settings: "tnum"; -webkit-font-smoothing: antialiased; }
 * { border-color: var(--border); }
